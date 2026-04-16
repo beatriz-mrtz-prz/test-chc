@@ -1,0 +1,216 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:1rem 0;font-family:var(--font-sans)}
+.sec{margin-bottom:2rem}
+.sec-title{font-size:12px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.75rem}
+.loc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.loc-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.1rem;cursor:pointer;transition:.15s}
+.loc-card:hover{border-color:var(--color-border-secondary)}
+.loc-card.selected{border-color:var(--color-border-primary)}
+.loc-name{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.loc-kpis{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lk{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:6px 8px}
+.lk-label{font-size:10px;color:var(--color-text-tertiary);margin-bottom:2px}
+.lk-val{font-size:14px;font-weight:500;color:var(--color-text-primary)}
+.prog-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.prog-bg{flex:1;background:var(--color-background-secondary);border-radius:4px;height:5px}
+.prog-fill{height:5px;border-radius:4px}
+.prog-pct{font-size:11px;color:var(--color-text-secondary);min-width:36px;text-align:right}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:500}
+.charts-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.1rem}
+.chart-label{font-size:12px;color:var(--color-text-secondary);margin-bottom:.6rem}
+.ranking-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.ranking-row:last-child{border-bottom:none}
+.rank-num{font-size:12px;color:var(--color-text-tertiary);width:16px;flex-shrink:0}
+.rank-name{font-size:13px;color:var(--color-text-primary);flex:1}
+.rank-bar-wrap{width:120px;background:var(--color-background-secondary);border-radius:3px;height:6px}
+.rank-bar{height:6px;border-radius:3px}
+.rank-val{font-size:12px;color:var(--color-text-secondary);min-width:52px;text-align:right}
+.insight-box{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem;margin-top:1rem}
+.insight-text{font-size:13px;color:var(--color-text-secondary);line-height:1.6}
+.creative-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:.5rem}
+.cr-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.6rem .7rem;text-align:center}
+.cr-fmt{font-size:11px;color:var(--color-text-secondary);margin-bottom:4px}
+.cr-imp{font-size:14px;font-weight:500;color:var(--color-text-primary)}
+.cr-ctr{font-size:11px;color:var(--color-text-tertiary);margin-top:2px}
+</style>
+
+<div class="wrap">
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden">Análisis detallado por localidad de las campañas CHC Energía</h2>
+
+<div class="sec">
+<div class="sec-title">Rendimiento por localidad — selecciona para detalles</div>
+<div class="loc-grid" id="locGrid"></div>
+</div>
+
+<div class="sec">
+<div class="sec-title">Rankings comparativos</div>
+<div class="charts-2">
+  <div class="chart-card">
+    <div class="chart-label">Impresiones acumuladas</div>
+    <div id="rankImpr"></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-label">CTR medio (%)</div>
+    <div id="rankCtr"></div>
+  </div>
+</div>
+</div>
+
+<div class="sec">
+<div class="sec-title">Comparativa visual</div>
+<div class="charts-2">
+  <div class="chart-card">
+    <div class="chart-label">Impresiones vs objetivo</div>
+    <div style="position:relative;height:240px"><canvas id="c1" role="img" aria-label="Barras de impresiones versus objetivo por localidad">Gráfico comparativo.</canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-label">CTR por localidad (%)</div>
+    <div style="position:relative;height:240px"><canvas id="c2" role="img" aria-label="CTR por localidad">Gráfico CTR.</canvas></div>
+  </div>
+</div>
+</div>
+
+<div class="sec" id="detailSec">
+<div class="sec-title" id="detailTitle">Detalle de creatividades — todas las localidades</div>
+<div id="creativeDetail"></div>
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const DATA={
+  "Roquetas de Mar":{color:"#378ADD",fechas:"06/04–31/05/2026",obj:88889,daily:[{d:"06/04",imp:1850,clk:48},{d:"07/04",imp:1931,clk:26},{d:"08/04",imp:1937,clk:16},{d:"09/04",imp:1599,clk:23},{d:"10/04",imp:1310,clk:11},{d:"11/04",imp:1345,clk:8},{d:"12/04",imp:1384,clk:12},{d:"13/04",imp:904,clk:8}],cr:[{n:"320x50",imp:7211,clk:60},{n:"300x250",imp:3431,clk:33},{n:"728x90",imp:1049,clk:27},{n:"300x600",imp:383,clk:16},{n:"320x480",imp:186,clk:16}]},
+  "Zahara de los Atunes":{color:"#1D9E75",fechas:"06/04–31/05/2026",obj:118778,daily:[{d:"06/04",imp:3024,clk:36},{d:"07/04",imp:3148,clk:24},{d:"08/04",imp:3191,clk:18},{d:"09/04",imp:3006,clk:15},{d:"10/04",imp:3010,clk:14},{d:"11/04",imp:2234,clk:9},{d:"12/04",imp:2416,clk:7},{d:"13/04",imp:2375,clk:13}],cr:[{n:"320x50",imp:12973,clk:50},{n:"300x250",imp:5406,clk:30},{n:"728x90",imp:3409,clk:31},{n:"300x600",imp:423,clk:12},{n:"320x480",imp:193,clk:13}]},
+  "Albox":{color:"#D85A30",fechas:"06/04–31/05/2026",obj:122222,daily:[{d:"06/04",imp:1000,clk:0},{d:"07/04",imp:1021,clk:2},{d:"08/04",imp:1274,clk:32},{d:"09/04",imp:1345,clk:36},{d:"10/04",imp:2374,clk:13},{d:"11/04",imp:2352,clk:10},{d:"13/04",imp:2232,clk:12}],cr:[{n:"320x50",imp:8736,clk:46},{n:"300x250",imp:3122,clk:24},{n:"728x90",imp:1608,clk:25},{n:"300x600",imp:226,clk:12},{n:"320x480",imp:163,clk:11}]},
+  "Águilas":{color:"#7F77DD",fechas:"06/04–31/05/2026",obj:77778,daily:[{d:"06/04",imp:1715,clk:32},{d:"07/04",imp:1561,clk:18},{d:"08/04",imp:1583,clk:11},{d:"09/04",imp:1543,clk:9},{d:"10/04",imp:1721,clk:6},{d:"11/04",imp:1603,clk:17},{d:"12/04",imp:1659,clk:10},{d:"13/04",imp:1543,clk:11}],cr:[{n:"320x50",imp:7520,clk:43},{n:"300x250",imp:3116,clk:26},{n:"728x90",imp:1889,clk:21},{n:"300x600",imp:302,clk:12},{n:"320x480",imp:101,clk:12}]},
+  "La Felguera":{color:"#BA7517",fechas:"19/03–30/04/2026",obj:88889,daily:[],cr:[{n:"320x50",imp:12365,clk:38},{n:"300x250",imp:8328,clk:24},{n:"728x90",imp:6013,clk:26},{n:"300x600",imp:1950,clk:23},{n:"320x480",imp:934,clk:16}]},
+  "Almanzora Vera Garrucha":{color:"#D4537E",fechas:"13/04–31/05/2026",obj:501111,daily:[],cr:[{n:"320x50",imp:2633,clk:15},{n:"300x250",imp:1192,clk:15},{n:"728x90",imp:384,clk:7},{n:"300x600",imp:205,clk:6},{n:"320x480",imp:67,clk:7}]}
+};
+
+const locs=Object.keys(DATA);
+function getTotalImp(k){return DATA[k].daily.length?DATA[k].daily.reduce((s,r)=>s+r.imp,0):DATA[k].cr.reduce((s,c)=>s+c.imp,0)}
+function getTotalClk(k){return DATA[k].daily.length?DATA[k].daily.reduce((s,r)=>s+r.clk,0):DATA[k].cr.reduce((s,c)=>s+c.clk,0)}
+function getCtr(k){const i=getTotalImp(k),c=getTotalClk(k);return i>0?c/i*100:0}
+function getPct(k){return Math.min(getTotalImp(k)/DATA[k].obj*100,100)}
+function getDailyAvg(k){const d=DATA[k].daily;return d.length?d.reduce((s,r)=>s+r.imp,0)/d.length:0}
+function getBestCr(k){return DATA[k].cr.reduce((best,c)=>{const ctr=c.imp>0?c.clk/c.imp:0;return ctr>(best.imp>0?best.clk/best.imp:0)?c:best},DATA[k].cr[0])}
+
+function badgeHTML(pct){
+  if(pct>=80)return`<span class="badge" style="background:#EAF3DE;color:#3B6D11">En objetivo</span>`;
+  if(pct>=15)return`<span class="badge" style="background:#E6F1FB;color:#0C447C">En curso</span>`;
+  return`<span class="badge" style="background:#FAEEDA;color:#854F0B">Inicio</span>`;
+}
+
+let selectedLoc=null;
+
+function buildCards(){
+  const g=document.getElementById("locGrid");
+  locs.forEach(k=>{
+    const imp=getTotalImp(k),clk=getTotalClk(k),ctr=getCtr(k),pct=getPct(k);
+    const d=document.createElement("div");
+    d.className="loc-card"+(selectedLoc===k?" selected":"");
+    d.innerHTML=`
+      <div class="loc-name"><span class="dot" style="background:${DATA[k].color}"></span>${k}</div>
+      <div style="font-size:10px;color:var(--color-text-tertiary);margin-bottom:6px">${DATA[k].fechas}</div>
+      <div class="loc-kpis">
+        <div class="lk"><div class="lk-label">Impresiones</div><div class="lk-val">${(imp/1000).toFixed(1)}k</div></div>
+        <div class="lk"><div class="lk-label">Clicks</div><div class="lk-val">${clk}</div></div>
+        <div class="lk"><div class="lk-label">CTR</div><div class="lk-val">${ctr.toFixed(2)}%</div></div>
+        <div class="lk"><div class="lk-label">Obj. impr.</div><div class="lk-val">${(DATA[k].obj/1000).toFixed(0)}k</div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-bg"><div class="prog-fill" style="width:${pct.toFixed(1)}%;background:${DATA[k].color}"></div></div>
+        <div class="prog-pct">${pct.toFixed(1)}%</div>
+        ${badgeHTML(pct)}
+      </div>`;
+    d.onclick=()=>{selectedLoc=selectedLoc===k?null:k;buildCards();buildCreative();};
+    g.appendChild(d);
+  });
+}
+
+function buildRankings(){
+  const byImp=[...locs].sort((a,b)=>getTotalImp(b)-getTotalImp(a));
+  const byCtr=[...locs].sort((a,b)=>getCtr(b)-getCtr(a));
+  const maxImp=getTotalImp(byImp[0]);
+  const maxCtr=getCtr(byCtr[0]);
+  ["rankImpr","rankCtr"].forEach((id,isCtrl)=>{
+    const arr=isCtrl?byCtr:byImp;
+    const max=isCtrl?maxCtr:maxImp;
+    document.getElementById(id).innerHTML=arr.map((k,i)=>{
+      const val=isCtrl?getCtr(k):getTotalImp(k);
+      const barW=max>0?val/max*100:0;
+      const display=isCtrl?val.toFixed(2)+"%":(val/1000).toFixed(1)+"k";
+      return`<div class="ranking-row"><span class="rank-num">${i+1}</span><span class="rank-name">${k}</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:${barW.toFixed(1)}%;background:${DATA[k].color}"></div></div><span class="rank-val">${display}</span></div>`;
+    }).join("");
+  });
+}
+
+function buildCharts(){
+  const labels=locs.map(k=>k.length>10?k.substring(0,10)+"…":k);
+  const imps=locs.map(k=>getTotalImp(k));
+  const objs=locs.map(k=>DATA[k].obj);
+  const ctrs=locs.map(k=>parseFloat(getCtr(k).toFixed(2)));
+  const colors=locs.map(k=>DATA[k].color);
+
+  new Chart(document.getElementById("c1"),{
+    type:"bar",
+    data:{labels,datasets:[
+      {label:"Objetivo",data:objs,backgroundColor:locs.map(k=>DATA[k].color+"33"),borderColor:locs.map(k=>DATA[k].color),borderWidth:1},
+      {label:"Impresiones",data:imps,backgroundColor:colors,borderColor:colors,borderWidth:0}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},maxRotation:30}},y:{ticks:{font:{size:10},callback:v=>(v/1000).toFixed(0)+"k"}}}}
+  });
+  new Chart(document.getElementById("c2"),{
+    type:"bar",
+    data:{labels,datasets:[{label:"CTR %",data:ctrs,backgroundColor:colors,borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},maxRotation:30}},y:{ticks:{font:{size:10},callback:v=>v.toFixed(2)+"%"}}}}
+  });
+}
+
+function buildCreative(){
+  const keys=selectedLoc?[selectedLoc]:locs;
+  const title=selectedLoc?`Detalle de creatividades — ${selectedLoc}`:"Detalle de creatividades — todas las localidades";
+  document.getElementById("detailTitle").textContent=title;
+  let html="";
+  keys.forEach(k=>{
+    const best=getBestCr(k);
+    html+=`<div style="margin-bottom:1.2rem">`;
+    if(!selectedLoc) html+=`<div style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:6px;display:flex;align-items:center;gap:6px"><span class="dot" style="background:${DATA[k].color}"></span>${k}</div>`;
+    html+=`<div class="creative-grid">`;
+    DATA[k].cr.forEach(c=>{
+      const ctr=c.imp>0?(c.clk/c.imp*100).toFixed(2):"-";
+      const isBest=c===best;
+      html+=`<div class="cr-card" style="${isBest?`border:0.5px solid ${DATA[k].color}`:""}">
+        <div class="cr-fmt">${c.n}</div>
+        <div class="cr-imp">${(c.imp/1000).toFixed(1)}k</div>
+        <div class="cr-ctr">CTR ${ctr}%</div>
+        ${isBest?`<div style="font-size:9px;margin-top:3px;color:${DATA[k].color};font-weight:500">mejor CTR</div>`:""}
+      </div>`;
+    });
+    html+=`</div>`;
+
+    const avgDailyCtr=DATA[k].daily.length?
+      DATA[k].daily.filter(r=>r.imp>0).reduce((s,r)=>s+(r.clk/r.imp*100),0)/DATA[k].daily.filter(r=>r.imp>0).length:null;
+    const totalI=getTotalImp(k);
+    const pct=getPct(k);
+    const diasRestantes=DATA[k].daily.length?Math.round((DATA[k].obj-totalI)/Math.max(getDailyAvg(k),1)):null;
+    html+=`<div class="insight-box"><p class="insight-text">`;
+    html+=`<strong style="font-weight:500;color:var(--color-text-primary)">${k}</strong> acumula <strong style="font-weight:500;color:var(--color-text-primary)">${totalI.toLocaleString()} impresiones</strong> (${pct.toFixed(1)}% del objetivo de ${DATA[k].obj.toLocaleString()}).`;
+    if(diasRestantes!==null && totalI<DATA[k].obj) html+=` Al ritmo actual (~${Math.round(getDailyAvg(k)).toLocaleString()} imp/día) se necesitarían ~${diasRestantes} días más para alcanzar el objetivo.`;
+    html+=` El mejor formato es <strong style="font-weight:500;color:var(--color-text-primary)">${best.n}</strong> con un CTR de ${(best.imp>0?best.clk/best.imp*100:0).toFixed(2)}%.`;
+    if(DATA[k].daily.length===0) html+=` <span style="color:var(--color-text-tertiary)">(Sin datos diarios disponibles aún.)</span>`;
+    html+=`</p></div></div>`;
+  });
+  document.getElementById("creativeDetail").innerHTML=html;
+}
+
+buildCards();
+buildRankings();
+buildCharts();
+buildCreative();
+</script>
